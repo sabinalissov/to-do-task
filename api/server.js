@@ -1,7 +1,18 @@
+require('dotenv').config({ path: require('path').join(__dirname, '../.env') });
 const express = require('express');
 const path = require('path');
+const pool = require('../db');
+
 const app = express();
 const port = 3000;
+
+pool.query('SELECT NOW()')
+  .then((res) => {
+    console.log('Connected to Postgres! Server time:', res.rows[0].now);
+  })
+  .catch((err) => {
+    console.error('Database connection error:', err.message);
+  });
 
 app.use(express.json());
 app.use(express.static(path.join(__dirname, '../public')));

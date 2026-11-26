@@ -14,57 +14,115 @@ pool.query('SELECT NOW()')
     console.error('Database connection error:', err.message);
   });
 
+  function parseId(param) {
+  if (!/^\d+$/.test(param)) return null;
+  return parseInt(param, 10);
+}
+
 app.use(express.json());
 app.use(express.static(path.join(__dirname, '../public')));
 
-let todos = [
-  { id: 1, text: "Buy milk", done: false }
-];
-let nextId = 2;
-
-app.get('/api/todos', (req, res) => {
-  res.status(200).json(todos);
+app.get('/api/todos', async (req, res, next) => {
+  try {
+    const result = await pool.query('SELECT * FROM todos ORDER BY id ASC');
+    res.status(200).json(result.rows);
+  } catch (err) {
+    next(err);
+  }
 });
 
-app.post('/api/todos', (req, res) => {
+app.post('/api/todos', async (req, res, next) => {
   const { text } = req.body;
   if (!text || typeof text !== 'string' || text.trim() === '') {
     return res.status(400).json({ error: 'Text is required' });
   }
-  const newTodo = { id: nextId++, text: text.trim(), done: false };
-  todos.push(newTodo);
-  res.status(201).json(newTodo);
+
+  try {
+    const result = await pool.query(
+      'INSERT INTO todos (text) VALUES ($1) RETURNING *',
+      [text.trim()]
+    );
+    res.status(201).json(result.rows[0]);
+  } catch (err) {
+    next(err);
+  }
 });
 
-app.patch('/api/todos/:id', (req, res) => {
-  const id = parseInt(req.params.id, 10);
-  const todo = todos.find(t => t.id === id);
-  if (!todo) {
-    return res.status(404).json({ error: 'Todo not found' });
+app.patch('/api/todos/:id', async (req, res, next) => {
+  const id = parseId(req.params.id);
+  if (id === null) {
+    return res.status(400).json({ error: 'Invalid todo ID' });
   }
+
   const { text, done } = req.body;
+  let cleanText = null;
+  let cleanDone = null;
+
   if (text !== undefined) {
     if (typeof text !== 'string' || text.trim() === '') {
       return res.status(400).json({ error: 'Text cannot be empty' });
     }
-    todo.text = text.trim();
+    cleanText = text.trim();
   }
+
   if (done !== undefined) {
-    todo.done = Boolean(done);
+    if (typeof done !== 'boolean') {
+      return res.status(400).json({ error: 'Done must be a boolean' });
+    }
+    cleanDone = done;
   }
-  res.status(200).json(todo);
+
+  try {
+    const result = await pool.query(
+      `UPDATE todos
+       SET text = COALESCE($1, text),
+           done = COALESCE($2, done)
+       WHERE id = $3
+       RETURNING *`,
+      [cleanText, cleanDone, id]
+    );
+
+    if (result.rowCount === 0) {
+      return res.status(404).json({ error: 'Todo not found' });
+    }
+
+    res.status(200).json(result.rows[0]);
+  } catch (err) {
+    next(err);
+  }
 });
 
-app.delete('/api/todos/:id', (req, res) => {
-  const id = parseInt(req.params.id, 10);
-  const index = todos.findIndex(t => t.id === id);
-  if (index === -1) {
-    return res.status(404).json({ error: 'Todo not found' });
+app.delete('/api/todos/:id', async (req, res, next) => {
+  const id = parseId(req.params.id);
+  if (id === null) {
+    return res.status(400).json({ error: 'Invalid todo ID' });
   }
-  todos.splice(index, 1);
-  res.status(204).send();
+
+  try {
+    const result = await pool.query(
+      'DELETE FROM todos WHERE id = $1 RETURNING *',
+      [id]
+    );
+
+    if (result.rowCount === 0) {
+      return res.status(404).json({ error: 'Todo not found' });
+    }
+
+    res.status(204).send();
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.use((err, req, res, next) => {
+  console.error('Server error:', err);
+  if (res.headersSent) {
+    return next(err);
+  }
+  res.status(500).json({ error: 'Internal server error' });
 });
 
 app.listen(port, () => {
   console.log(`Server running at http://localhost:${port}`);
 });
+

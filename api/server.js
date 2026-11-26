@@ -6,7 +6,8 @@ const pool = require('../db');
 const app = express();
 const port = 3000;
 
-pool.query('SELECT NOW()')
+pool
+  .query('SELECT NOW()')
   .then((res) => {
     console.log('Connected to Postgres! Server time:', res.rows[0].now);
   })
@@ -14,7 +15,7 @@ pool.query('SELECT NOW()')
     console.error('Database connection error:', err.message);
   });
 
-  function parseId(param) {
+function parseId(param) {
   if (!/^\d+$/.test(param)) return null;
   return parseInt(param, 10);
 }
@@ -22,7 +23,7 @@ pool.query('SELECT NOW()')
 app.use(express.json());
 app.use(express.static(path.join(__dirname, '../public')));
 
-app.get('/api/todos', async (req, res, next) => {
+app.get('/api/todos', async (res, next) => {
   try {
     const result = await pool.query('SELECT * FROM todos ORDER BY id ASC');
     res.status(200).json(result.rows);
@@ -38,10 +39,9 @@ app.post('/api/todos', async (req, res, next) => {
   }
 
   try {
-    const result = await pool.query(
-      'INSERT INTO todos (text) VALUES ($1) RETURNING *',
-      [text.trim()]
-    );
+    const result = await pool.query('INSERT INTO todos (text) VALUES ($1) RETURNING *', [
+      text.trim(),
+    ]);
     res.status(201).json(result.rows[0]);
   } catch (err) {
     next(err);
@@ -79,7 +79,7 @@ app.patch('/api/todos/:id', async (req, res, next) => {
            done = COALESCE($2, done)
        WHERE id = $3
        RETURNING *`,
-      [cleanText, cleanDone, id]
+      [cleanText, cleanDone, id],
     );
 
     if (result.rowCount === 0) {
@@ -99,10 +99,7 @@ app.delete('/api/todos/:id', async (req, res, next) => {
   }
 
   try {
-    const result = await pool.query(
-      'DELETE FROM todos WHERE id = $1 RETURNING *',
-      [id]
-    );
+    const result = await pool.query('DELETE FROM todos WHERE id = $1 RETURNING *', [id]);
 
     if (result.rowCount === 0) {
       return res.status(404).json({ error: 'Todo not found' });
@@ -125,4 +122,3 @@ app.use((err, req, res, next) => {
 app.listen(port, () => {
   console.log(`Server running at http://localhost:${port}`);
 });
-

@@ -23,7 +23,7 @@ function parseId(param) {
 app.use(express.json());
 app.use(express.static(path.join(__dirname, '../public')));
 
-app.get('/api/todos', async (res, next) => {
+app.get('/api/todos', async (req, res, next) => {
   try {
     const result = await pool.query('SELECT * FROM todos ORDER BY id ASC');
     res.status(200).json(result.rows);
@@ -119,6 +119,6 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: 'Internal server error' });
 });
 
-app.listen(port, () => {
+app.listen(3000, () => {
   console.log(`Server running at http://localhost:${port}`);
 });

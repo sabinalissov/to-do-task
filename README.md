@@ -26,7 +26,7 @@ After creating this database, all todos remain saved both when restarting the No
 (npm run dev)
 
 # Transform To-Do App into a Docker Compose
-gi
+I transformed the To-Do application from a local project into a containerized application using Docker and Docker Compose. I created a Dockerfile and .dockerignore to package the server without including local files. I connected the Express application with a PostgreSQL container inside a Docker network, using a volume for data persistence. I fixed the route handler in api/server.js, added a healthcheck so the app waits for Postgres to be ready before starting, mounted db/schema.sql into /docker-entrypoint-initdb.d/ for automatic table creation, and ran the Docker experiments.
 
 ## docker compose up -d vs docker compose up -d --build
 Running docker compose up -d did not show the change in the browser

@@ -24,3 +24,25 @@ After creating this database, all todos remain saved both when restarting the No
 
 ## How to run the app
 (npm run dev)
+
+# Transform To-Do App into a Docker Compose
+gi
+
+## docker compose up -d vs docker compose up -d --build
+Running docker compose up -d did not show the change in the browser
+Running docker compose up -d --build immediately displayed the updated text
+
+## Change server.js and rebuild
+Docker caches each instruction as a layer, once a file or command at a given step changes, Docker must rebuild that layer and every subsequent layer that depends on it
+
+## docker images
+The size of the to-do-task image is 359MB
+
+## Is .env in the image?
+Running docker compose exec app sh showed that .env is not present in the image's filesystem.
+
+## db:5432 vs localhost:5432
+db:5432 Containers attached to this network identify each other by their Compose service name and communicate directly over the internal port (5432).
+localhost:5432: ports: - "5432:5432" in docker-compose.yml publishes port 5432 on the localhost interface and forwards to port 5432 of the todo-db container.
+
+

@@ -119,6 +119,6 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: 'Internal server error' });
 });
 
-app.listen(3000, () => {
+app.listen(port, () => {
   console.log(`Server running at http://localhost:${port}`);
 });

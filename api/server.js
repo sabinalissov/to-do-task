@@ -1,5 +1,7 @@
 require('dotenv').config({ path: require('path').join(__dirname, '../.env') });
 const express = require('express');
+const session = require('express-session');
+const pgSession = require('connect-pg-simple')(session);
 const path = require('path');
 const pool = require('../db');
 
@@ -21,6 +23,22 @@ function parseId(param) {
 }
 
 app.use(express.json());
+app.use(
+  session({
+    store: new pgSession({
+      pool: pool,
+    }),
+    secret: process.env.SESSION_SECRET,
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: false,
+      maxAge: 24 * 60 * 60 * 1000, 
+    },
+  })
+);
 app.use(express.static(path.join(__dirname, '../public')));
 
 app.get('/api/todos', async (req, res, next) => {

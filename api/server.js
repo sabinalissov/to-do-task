@@ -4,6 +4,7 @@ const session = require('express-session');
 const pgSession = require('connect-pg-simple')(session);
 const path = require('path');
 const pool = require('../db');
+const authRoutes = require('./routes/auth');
 
 const app = express();
 const port = 3000;
@@ -39,8 +40,8 @@ app.use(
     },
   })
 );
+app.use('/api/auth', authRoutes);
 app.use(express.static(path.join(__dirname, '../public')));
-
 app.get('/api/todos', async (req, res, next) => {
   try {
     const result = await pool.query('SELECT * FROM todos ORDER BY id ASC');

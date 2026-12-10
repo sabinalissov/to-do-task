@@ -22,7 +22,12 @@ function parseId(param) {
   if (!/^\d+$/.test(param)) return null;
   return parseInt(param, 10);
 }
-
+function requireAuth(req, res, next) {
+  if (!req.session.userId) {
+    return res.status(401).json({ error: 'Authentication required' });
+  }
+  next();
+}
 app.use(express.json());
 app.use(
   session({
@@ -41,6 +46,7 @@ app.use(
   })
 );
 app.use('/api/auth', authRoutes);
+app.use('/api/todos', requireAuth);
 app.use(express.static(path.join(__dirname, '../public')));
 app.get('/api/todos', async (req, res, next) => {
   try {

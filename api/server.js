@@ -50,7 +50,9 @@ app.use('/api/todos', requireAuth);
 app.use(express.static(path.join(__dirname, '../public')));
 app.get('/api/todos', async (req, res, next) => {
   try {
-    const result = await pool.query('SELECT * FROM todos ORDER BY id ASC');
+    const result = await pool.query('SELECT * FROM todos WHERE user_id = $1 ORDER BY id ASC ' ,
+      [req.session.userId]
+    );
     res.status(200).json(result.rows);
   } catch (err) {
     next(err);
@@ -64,9 +66,9 @@ app.post('/api/todos', async (req, res, next) => {
   }
 
   try {
-    const result = await pool.query('INSERT INTO todos (text) VALUES ($1) RETURNING *', [
-      text.trim(),
-    ]);
+    const result = await pool.query('INSERT INTO todos (text,user_id) VALUES ($1,$2) RETURNING *', 
+      [text.trim(),req.session.userId]
+    );
     res.status(201).json(result.rows[0]);
   } catch (err) {
     next(err);
@@ -102,9 +104,9 @@ app.patch('/api/todos/:id', async (req, res, next) => {
       `UPDATE todos
        SET text = COALESCE($1, text),
            done = COALESCE($2, done)
-       WHERE id = $3
+       WHERE id = $3 AND user_id=$4
        RETURNING *`,
-      [cleanText, cleanDone, id],
+      [cleanText, cleanDone, id,req.session.userId]
     );
 
     if (result.rowCount === 0) {
@@ -124,7 +126,9 @@ app.delete('/api/todos/:id', async (req, res, next) => {
   }
 
   try {
-    const result = await pool.query('DELETE FROM todos WHERE id = $1 RETURNING *', [id]);
+    const result = await pool.query('DELETE FROM todos WHERE id = $1 AND user_id=$2 RETURNING *', 
+      [id, req.session.userId]
+    );
 
     if (result.rowCount === 0) {
       return res.status(404).json({ error: 'Todo not found' });

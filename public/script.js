@@ -1,7 +1,93 @@
 const form = document.getElementById('task-form');
 const taskInput = document.getElementById('task-input');
-const addToListBtn = document.getElementById('add-to-list-btn');
 const taskList = document.getElementById('task-list');
+const authSection = document.getElementById('auth-section');
+const todoSection = document.getElementById('todo-section');
+const loginForm = document.getElementById('login-form');
+const registerForm = document.getElementById('register-form');
+const loginError = document.getElementById('login-error');
+const registerError = document.getElementById('register-error');
+const userEmail = document.getElementById('user-email');
+const logoutBtn = document.getElementById('logout-btn');
+
+loginForm.addEventListener('submit', async function (event) {
+    event.preventDefault();
+    loginError.textContent = '';
+    const email = document.getElementById('login-email').value.trim();
+    const password = document.getElementById('login-password').value;
+    try
+    {
+        const response = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password })
+    });
+    const data = await response.json();
+    if (!response.ok) {
+        loginError.textContent = data.error || 'Login failed';
+        return;
+    }
+    loginForm.reset();
+    userEmail.textContent = data.email;
+    authSection.hidden = true;
+    todoSection.hidden = false;
+    loadTodos();
+} catch (error) {
+        console.error('Login error:', error);
+        loginError.textContent = 'Network error. Please try again.';
+    }
+});
+registerForm.addEventListener('submit', async function (event) {
+    event.preventDefault();
+    registerError.textContent = '';
+    const email = document.getElementById('register-email').value.trim();
+    const password = document.getElementById('register-password').value;
+    try {
+        const response = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        registerError.textContent = data.error || 'Registration failed';
+        return;
+    }
+    const loginResponse = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+    });
+    if (loginResponse.ok) {
+        const user = await loginResponse.json();
+        registerForm.reset();
+        userEmail.textContent = user.email;
+        authSection.hidden = true;
+        todoSection.hidden = false;
+        loadTodos();
+    } else {
+        registerError.textContent = 'Account created. Please log in.';
+    }
+} catch (error) {
+        console.error('Register error:', error);
+        registerError.textContent = 'Network error. Please try again.';
+    }
+});
+logoutBtn.addEventListener('click', async function() {
+    try 
+    {
+        await fetch('/api/auth/logout',{method: 'POST'});
+    }catch (error) {
+        console.error('Logout error:', error);
+    }
+    todoSection.hidden=true;
+    authSection.hidden=false;
+    userEmail.textContent='';
+    taskList.innerHTML='';
+});
+
 function renderTodo(todo) {
     const listItem = document.createElement('li');
     listItem.dataset.id = todo.id;
@@ -21,6 +107,12 @@ function renderTodo(todo) {
                 },
                 body: JSON.stringify({ done: newDone })
             });
+            if (response.status === 401) {
+                todoSection.hidden = true;
+                authSection.hidden = false;
+                taskList.innerHTML = '';
+                return;
+            }
             if (!response.ok) {
                 throw new Error(`Failed to update todo: ${response.status}`);
             }
@@ -28,7 +120,7 @@ function renderTodo(todo) {
             listItem.classList.toggle('completed', updatedTodo.done);
         } catch (error) {
             console.error('Error updating todo:', error);
-            checkbox.checked = !newDone; // Revine la starea anterioară dacă a eșuat
+            checkbox.checked = !newDone; 
         }
     });
     const span = document.createElement('span');
@@ -41,11 +133,15 @@ function renderTodo(todo) {
             const response = await fetch(`/api/todos/${todo.id}`, {
                 method: 'DELETE'
             });
-
+            if (response.status === 401) {
+                todoSection.hidden = true;
+                authSection.hidden = false;
+                taskList.innerHTML = '';
+                return;
+            }
             if (!response.ok) {
                 throw new Error(`Failed to delete todo: ${response.status}`);
             }
-
             listItem.remove();
         } catch (error) {
             console.error('Error deleting todo:', error);
@@ -59,6 +155,12 @@ function renderTodo(todo) {
 async function loadTodos() {
     try {
         const response = await fetch('/api/todos');
+        if (response.status === 401) {
+            todoSection.hidden = true;
+            authSection.hidden = false;
+            taskList.innerHTML = '';
+            return;
+        }
         if (!response.ok) {
             throw new Error(`Failed to load todos: ${response.status}`);
         }
@@ -83,7 +185,12 @@ form.addEventListener('submit', async function (event) {
             },
             body: JSON.stringify({ text: taskText })
         });
-
+        if (response.status === 401) {
+            todoSection.hidden = true;
+            authSection.hidden = false;
+            taskList.innerHTML = '';
+            return;
+        }
         if (!response.ok) {
             throw new Error(`Failed to add todo: ${response.status}`);
         }
@@ -94,5 +201,18 @@ form.addEventListener('submit', async function (event) {
         console.error('Error adding todo:', error);
     }
 });
-
-loadTodos();
+fetch('/api/auth/me').then (async function(response)
+{
+    if(response.ok)
+    {
+        const user=await response.json();
+        userEmail.textContent=user.email;
+        authSection.hidden=true;
+        todoSection.hidden=false;
+        loadTodos();
+    }
+    else{
+        authSection.hidden=false;
+        todoSection.hidden=true;
+        }
+});

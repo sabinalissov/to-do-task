@@ -45,4 +45,18 @@ Running docker compose exec app sh showed that .env is not present in the image'
 db:5432 Containers attached to this network identify each other by their Compose service name and communicate directly over the internal port (5432).
 localhost:5432: ports: - "5432:5432" in docker-compose.yml publishes port 5432 on the localhost interface and forwards to port 5432 of the todo-db container.
 
+# Add Session-Based Authentication
+I transformed the To-Do app into an app with authentication. I added the register, login, logout, and me routes, I protected all /api/todos routes so that they require authentication, and I updated the frontend to handle the login/register forms. If any user gets a 401 error, they will be redirected to the login form.
 
+## Environment Variables
+Create a .env file in the project root and add SESSION_SECRET along with the database variables. To generate a strong random secret, run:
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+
+## Authentication Endpoints
+POST /api/auth/register — body: { "email": "...", "password": "..." }. Returns 201 Created with { id, email } if the user is registered, 400 Bad Request for invalid input, or 409 Conflict if the email is already taken.
+POST /api/auth/login — body: { "email": "...", "password": "..." }. Returns 200 OK with { id, email } and starts a session , or 401 Unauthorized for wrong credentials.
+POST /api/auth/logout — no body. Returns 204 No Content, ends the session, and clears the cookie.
+GET /api/auth/me — no body. Returns 200 OK with { id, email } for the logged-in user, or 401 Unauthorized if not logged in..
+
+## Todos API
+All /api/todos routes require login. If a request is made without a valid session cookie, the server returns 401 Unauthorized. Each user can only access their own todos, and requesting one that doesn't exist or belongs to someone else returns 404 Not Found.

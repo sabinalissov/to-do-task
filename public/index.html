@@ -9,11 +9,33 @@
 </head>
 <body>
     <h1> My to do list</h1>
-    <form id="task-form" class="container">
+    <div id="auth-section">
+      <form id="login-form">
+        <h2>Log in</h2>
+        <input id="login-email" type="email" placeholder="Email" autocomplete="username" required>
+        <input id="login-password" type="password" placeholder="Password" autocomplete="current-password" required>
+        <button type="submit">Log in</button>
+        <p id="login-error" style="color:red;"></p>
+      </form>
+      <form id="register-form">
+        <h2>Register</h2>
+        <input id="register-email" type="email" placeholder="Email" autocomplete="username" required>
+        <input id="register-password" type="password" placeholder="Password" autocomplete="new-password" minlength="8" required>
+        <button type="submit">Register</button>
+        <p id="register-error" style="color:red;"></p>
+      </form>
+    </div>
+    <div id="todo-section" hidden>
+      <div id="user-bar">
+        <span id="user-email"></span>
+        <button id="logout-btn" type="button">Log out</button>
+      </div>
+       <form id="task-form" class="container">
   <input id="task-input" type="text">
   <button id="add-to-list-btn">Add</button>
   </form>
   <ul id="task-list"></ul>
+    </div>
   <script src="script.js"></script>
 </body>
 </html>
